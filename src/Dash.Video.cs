@@ -28,6 +28,7 @@ sealed partial class Dash
     LiveCapture clipCap;             // decoder for the embedded lap clip
     LapData clipFor;
     string clipPath = "";
+    string clipChain = "";           // scale forced on a clip whose size is unknown
 
     public bool NoVideo;             // --novideo, and the shot modes that must stay deterministic
 
@@ -100,19 +101,39 @@ sealed partial class Dash
         {
             if (clipCap != null) clipCap.Stop(false);
             clipCap = new LiveCapture();
-            if (review.VideoW > 0 && review.VideoH > 0) { clipCap.W = review.VideoW; clipCap.H = review.VideoH; }
             clipFor = review;
             clipPath = WriteClipFile(review);
+
+            // A lap file only knows its clip size when the build that wrote it stored
+            // vw/vh.  Older files (or clips copied from another install) say nothing,
+            // so ask ffprobe once - assuming 320x180 sheared every frame of a 640x360
+            // clip into stripes.
+            clipChain = "";
+            if (!review.VideoSizeKnown && clipPath.Length > 0)
+            {
+                int pw, ph;
+                if (Ff.ProbeSize(clipPath, out pw, out ph)) { review.VideoW = pw; review.VideoH = ph; }
+                else
+                {
+                    review.VideoW = Vid.W;
+                    review.VideoH = Vid.H;
+                    clipChain = Ff.FitChain;   // let ffmpeg normalise the picture
+                }
+                review.VideoSizeKnown = true;
+                video.Corner = review.VideoW.ToString(Fmt.Inv) + "x" + review.VideoH.ToString(Fmt.Inv)
+                             + " " + review.VideoFps.ToString(Fmt.Inv) + "fps";
+            }
+            if (review.VideoW > 0 && review.VideoH > 0) { clipCap.W = review.VideoW; clipCap.H = review.VideoH; }
             if (clipPath.Length > 0)
             {
-                clipCap.StartClip(clipPath, frame / (float)vfps, vfps);
+                clipCap.StartClip(clipPath, frame / (float)vfps, vfps, clipChain);
                 clipCap.Target = frame;
             }
         }
         else if (clipPath.Length > 0)
         {
             // playhead jumped backwards past what has been decoded: reopen there
-            if (clipCap.FrameNo > frame + 1) clipCap.StartClip(clipPath, frame / (float)vfps, vfps);
+            if (clipCap.FrameNo > frame + 1) clipCap.StartClip(clipPath, frame / (float)vfps, vfps, clipChain);
             clipCap.Target = frame;      // forwards: the reader just races ahead
         }
 
@@ -264,6 +285,7 @@ sealed partial class Dash
                 lap.VideoW = Vid.W;
                 lap.VideoH = Vid.H;
                 lap.VideoFps = Vid.Fps;
+                lap.VideoSizeKnown = true;
                 lap.VideoState = 2;
             }
             catch { lap.VideoState = 3; }

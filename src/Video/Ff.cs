@@ -1,4 +1,4 @@
-﻿// ===========================================================================
+// ===========================================================================
 //  AccDash - ffmpeg discovery, process helpers and the game window rect
 //  src/Video/Ff.cs
 // ===========================================================================
@@ -114,6 +114,51 @@ static class Ff
             }
             catch { return ""; }
         }
+    }
+
+    /// Pixel size of a video file.  Lap files written before the size was stored
+    /// in the header need this once, so that the decoder's frame buffer matches
+    /// the clip: guessing 320x180 sheared a 640x360 clip into stripes.
+    public static string ProbeNote = "";
+
+    public static bool ProbeSize(string file, out int w, out int h)
+    {
+        w = 0; h = 0;
+        ProbeNote = "";
+        if (Exe.Length == 0) Locate("");   // the probe can be the first caller
+        string exe = ProbeExe;
+        if (exe.Length == 0) { ProbeNote = "no ffprobe next to ffmpeg"; return false; }
+        if (!File.Exists(file)) { ProbeNote = "clip file not found: " + file; return false; }
+        try
+        {
+            string args = "-v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 \"" + file + "\"";
+            ProcessStartInfo psi = new ProcessStartInfo(exe, args);
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
+            using (Process p = Process.Start(psi))
+            {
+                string o = p.StandardOutput.ReadToEnd().Trim();
+                p.StandardError.ReadToEnd();
+                if (!p.WaitForExit(15000)) { try { p.Kill(); } catch { } }
+                int nl = o.IndexOfAny(new char[] { '\r', '\n' });
+                if (nl > 0) o = o.Substring(0, nl);
+                string[] parts = o.Split(',');
+                if (parts.Length >= 2)
+                {
+                    int a, b;
+                    if (int.TryParse(parts[0].Trim(), out a) && int.TryParse(parts[1].Trim(), out b)
+                        && a > 0 && b > 0)
+                    {
+                        w = a; h = b;
+                        return true;
+                    }
+                }
+            }
+        }
+        catch { }
+        return false;
     }
 
     /// Real duration and frame count of a video file.  The clip cutter asks for

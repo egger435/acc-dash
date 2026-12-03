@@ -264,6 +264,8 @@ sealed partial class Dash
         sb.AppendLine("session    " + sess.Bounds + "  rows=" + sess.Rows.Count + " rowH=" + sess.LastRowH + " top=" + sess.LastTop + " footH=" + sess.LastFootH + " h=" + sess.Height);
         sb.AppendLine("map        " + map.Bounds + "  pts=" + (outline != null ? outline.Points.Count.ToString(Fmt.Inv) : "-") + " key=" + outlineKey);
         sb.AppendLine("video      " + video.Bounds + "  note=[" + video.Note + "] live=" + (video.Live != null) + "  hasVideo=" + (review != null && review.HasVideo));
+        if (review != null) sb.AppendLine("video size  " + review.VideoW + "x" + review.VideoH + "  known=" + review.VideoSizeKnown + "  probe=[" + Ff.ProbeNote + "]");
+        sb.AppendLine("ffmpeg     exe=[" + Ff.Exe + "] probe=[" + Ff.ProbeExe + "] ready=" + Ff.Ready);
         sb.AppendLine("delta      byProg=" + deltaPane.ByProg + " hasRef=" + deltaPane.HasRef + " why=[" + deltaPane.Why + "]"
                       + " pos=" + deltaPane.Pos.ToString("0.000", Fmt.Inv) + " delta=" + deltaPane.Delta.ToString("0.000", Fmt.Inv)
                       + " ref=" + (refLap == null ? "-" : refLap.Name)

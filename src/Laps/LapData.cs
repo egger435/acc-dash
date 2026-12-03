@@ -53,6 +53,8 @@ sealed class LapData
     // --- embedded lap video (640x360, 12 fps, h264)
     public byte[] VideoBytes;
     public int VideoW = 320, VideoH = 180, VideoFps = 24;
+    /// <summary>True when the file itself said how big its clip is.</summary>
+    public bool VideoSizeKnown;
     public float VideoMs;          // clip length, ms
     public float VideoT0;          // lap time (s) at which the clip starts
     public int VideoState;         // 0 none, 1 still encoding, 2 ready, 3 failed
@@ -173,6 +175,8 @@ sealed class LapData
         sb.AppendLine("air=" + AirTemp.ToString("0.0", Fmt.Inv));
         sb.AppendLine("road=" + RoadTemp.ToString("0.0", Fmt.Inv));
         sb.AppendLine("grip=" + Grip.ToString(Fmt.Inv));
+        sb.AppendLine("vw=" + VideoW.ToString(Fmt.Inv));
+        sb.AppendLine("vh=" + VideoH.ToString(Fmt.Inv));
         sb.AppendLine("vfps=" + VideoFps.ToString(Fmt.Inv));
         sb.AppendLine("vt0=" + VideoT0.ToString("0.000", Fmt.Inv));
         sb.AppendLine("vms=" + VideoMs.ToString("0", Fmt.Inv));
@@ -277,7 +281,9 @@ sealed class LapData
                     else if (k == "air") { float n; if (float.TryParse(v, System.Globalization.NumberStyles.Float, Fmt.Inv, out n)) d.AirTemp = n; }
                     else if (k == "road") { float n; if (float.TryParse(v, System.Globalization.NumberStyles.Float, Fmt.Inv, out n)) d.RoadTemp = n; }
                     else if (k == "grip") { int n; if (int.TryParse(v, out n)) d.Grip = n; }
-                    else if (k == "vfps") { int n; if (int.TryParse(v, out n) && n > 0) d.VideoFps = n; }
+                    else if (k == "vw") { int n; if (int.TryParse(v, out n) && n > 0) { d.VideoW = n; d.VideoSizeKnown = true; } }
+            else if (k == "vh") { int n; if (int.TryParse(v, out n) && n > 0) d.VideoH = n; }
+            else if (k == "vfps") { int n; if (int.TryParse(v, out n) && n > 0) d.VideoFps = n; }
                     else if (k == "vt0") { float n; if (float.TryParse(v, NumberStyles.Float, Fmt.Inv, out n)) d.VideoT0 = n; }
                     else if (k == "vms") { float n; if (float.TryParse(v, NumberStyles.Float, Fmt.Inv, out n)) d.VideoMs = n; }
                     continue;

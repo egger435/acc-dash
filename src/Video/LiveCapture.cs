@@ -1,4 +1,4 @@
-﻿// ===========================================================================
+// ===========================================================================
 //  AccDash - 640x360 12fps video source
 //  live:    ffmpeg reads the game window at 12 fps and streams bgra frames
 //  clip:    ffmpeg decodes an embedded lap clip; the frame shown is chosen by
@@ -83,6 +83,17 @@ sealed class LiveCapture : IVideoSource
     /// the rate this build captures at: frame numbering has to follow the file.
     public void StartClip(string file, float sec, int clipFps)
     {
+        StartClip(file, sec, clipFps, "");
+    }
+
+    /// <summary>
+    /// `chain` can force a scale.  A lap file written before the size fields
+    /// existed cannot say how big its clip is: the caller probes it, and when
+    /// the probe fails it asks ffmpeg to normalise the picture instead of
+    /// feeding frames of an unknown size to a reader with a fixed buffer.
+    /// </summary>
+    public void StartClip(string file, float sec, int clipFps, string chain)
+    {
         if (!Ff.Ready)
         {
             Error = Ff.Error;
@@ -95,7 +106,7 @@ sealed class LiveCapture : IVideoSource
         // no scaling here: the clip keeps the size it was recorded at, and the
         // card letterboxes whatever comes out, so a lap recorded with another
         // VideoW/H/Fps still plays correctly
-        StartPipe("-ss " + at + " -i \"" + file + "\"", "");
+        StartPipe("-ss " + at + " -i \"" + file + "\"", chain == null ? "" : chain);
     }
 
     void StartPipe(string input, string chain)

@@ -228,7 +228,7 @@ sealed partial class Dash : Form
 
     public Dash()
     {
-        Text = "ACC Telemetry Dashboard 1.6.1";
+        Text = "ACC Telemetry Dashboard 1.6.2";
         ClientSize = new Size(1500, 900);
         MinimumSize = new Size(1180, 700);
 
